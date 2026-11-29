@@ -1,6 +1,7 @@
 package com.example.bendervpn
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +29,9 @@ class SplashActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            splashScreen.setOnExitAnimationListener { view -> view.remove() }
+        }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
         window.statusBarColor = 0xFF0B0B0F.toInt()
