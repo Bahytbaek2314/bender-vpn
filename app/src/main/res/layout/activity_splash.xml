@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0B0B0F"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="32dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.22"
+        android:text="MAGGA"
+        android:textColor="#FFFFFF"
+        android:textSize="36sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:letterSpacing="0.28"
+        android:text="VPN"
+        android:textColor="#B388FF"
+        android:textSize="13sp" />
+
+    <ProgressBar
+        android:id="@+id/splashBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="190dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="36dp"
+        android:max="100"
+        android:progress="0"
+        android:progressBackgroundTint="#2A2433"
+        android:progressTint="#B388FF" />
+
+    <TextView
+        android:id="@+id/splashLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Загрузка 0%"
+        android:textColor="#8E8E98"
+        android:textSize="14sp" />
+</LinearLayout>
