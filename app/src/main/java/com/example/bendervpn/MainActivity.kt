@@ -183,10 +183,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ImportActivity::class.java))
         }
         findViewById<View>(R.id.rowSupport).setOnClickListener {
-            openInfo("Поддержка", "Сюда позже встанет почта и чат.")
+            openInfo("Поддержка", "Ключ Pro приходит из Telegram-бота. Если не пришёл, напиши туда же.")
         }
         findViewById<View>(R.id.rowTelegram).setOnClickListener {
-            openInfo("Наш Telegram", "Ссылку на канал поставим, когда она будет.")
+            openInfo("Наш Telegram", "Бот присылает ключ Pro. Его нужно вставить во вкладке Pro.")
         }
         listOf(R.id.tabHome, R.id.tabPro, R.id.tabLocations, R.id.tabSettings)
             .forEachIndexed { index, id ->
@@ -371,6 +371,19 @@ class MainActivity : AppCompatActivity() {
             pingView.setTextColor(0xFF3DDC84.toInt())
             row.addView(pingView)
             locationPings.add(place.ping to pingView)
+            if (chosen) {
+                val mark = TextView(this)
+                mark.text = "✓"
+                mark.textSize = 18f
+                mark.setTextColor(0xFFB388FF.toInt())
+                val markParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                markParams.marginStart = dp(10)
+                mark.layoutParams = markParams
+                row.addView(mark)
+            }
 
             row.setOnClickListener {
                 if (!unlocked) {
@@ -491,7 +504,7 @@ class MainActivity : AppCompatActivity() {
             color = 0xFFFF9A3C.toInt()
         } else {
             vpnButton.setMode(0)
-            label = "Отключено"
+            label = "Нажми для подключения"
             color = 0xFFAAAAAA.toInt()
         }
         statusText.text = label
