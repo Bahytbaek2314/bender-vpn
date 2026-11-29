@@ -109,14 +109,14 @@
                             android:id="@+id/serverText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Германия"
+                            android:text="Казахстан"
                             android:textColor="#FFFFFF"
                             android:textSize="16sp"/>
                         <TextView
                             android:id="@+id/cityText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Франкфурт"
+                            android:text="Алматы"
                             android:textColor="#8E8E8E"
                             android:textSize="13sp"/>
                     </LinearLayout>
@@ -140,7 +140,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginRight="10dp"
-                        android:text="23 ms"
+                        android:text="12 ms"
                         android:textColor="#3DDC84"
                         android:textSize="14sp"/>
                     <com.example.bendervpn.SignalBars

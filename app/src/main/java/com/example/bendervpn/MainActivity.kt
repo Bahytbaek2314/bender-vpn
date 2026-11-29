@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putBoolean("want_disconnect", false).apply()
                 disconnect()
             }
-            val place = placeOf(prefs.getString("server", "GERMANY"))
+            val place = placeOf(prefs.getString("server", "ALMATY"))
             if (!online()) {
                 pingText.text = "нет сети"
                 pingText.setTextColor(0xFFFF4D4D.toInt())
@@ -193,8 +193,8 @@ class MainActivity : AppCompatActivity() {
                 findViewById<View>(id).setOnClickListener { showPage(index) }
             }
 
-        if (!prefs.contains("server")) {
-            prefs.edit().putString("server", "GERMANY").putString("ping", "23 ms").apply()
+        if (!prefs.getBoolean("almaty_default", false)) {
+            prefs.edit().putString("server", "ALMATY").putString("ping", "12 ms").putBoolean("almaty_default", true).apply()
         }
         showServer()
         refreshPro()
@@ -277,10 +277,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearKey() {
-        val current = placeOf(prefs.getString("server", "GERMANY"))
+        val current = placeOf(prefs.getString("server", "ALMATY"))
         val edit = prefs.edit().remove("wg_key")
         if (current.pro) {
-            edit.putString("server", "GERMANY").putString("ping", "23 ms")
+            edit.putString("server", "ALMATY").putString("ping", "12 ms")
             disconnect()
         }
         edit.apply()
@@ -311,7 +311,7 @@ class MainActivity : AppCompatActivity() {
         locationPings.clear()
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
-        val selected = prefs.getString("server", "GERMANY")
+        val selected = prefs.getString("server", "ALMATY")
         places.forEach { place ->
             val chosen = place.key == selected
             val row = LinearLayout(this)
@@ -400,7 +400,7 @@ class MainActivity : AppCompatActivity() {
     private fun placeOf(name: String?) = places.firstOrNull { it.key == name } ?: places[0]
 
     private fun showServer() {
-        val place = placeOf(prefs.getString("server", "GERMANY"))
+        val place = placeOf(prefs.getString("server", "ALMATY"))
         serverText.text = place.title
         cityText.text = place.city
         homeFlag.code = codeOf(place.key)
