@@ -59,6 +59,8 @@ class MainActivity : AppCompatActivity() {
     private var connectRunnable: Runnable? = null
     private var state = 0
     private var connectedAt = 0L
+    private var untilMs = 0L
+    private var leftCheckAt = 0L
     private val prefs by lazy { getSharedPreferences("vpn", MODE_PRIVATE) }
     private val locationPings = mutableListOf<Pair<Int, TextView>>()
 
@@ -113,6 +115,17 @@ class MainActivity : AppCompatActivity() {
                 statusText.text = "Подключено · ${clock(seconds)}"
                 statusText.setTextColor(0xFF3DDC84.toInt())
                 notifyConnected(place.title, clock(seconds))
+            }
+            val code = prefs.getString("wg_key", "")?.trim().orEmpty()
+            val short = code.startsWith("key") && code.length in 11..13
+            if (short && untilMs > 0L) {
+                val left = ((untilMs - System.currentTimeMillis()) / 1000L).toInt()
+                proBadge.visibility = View.VISIBLE
+                proBadge.text = if (left > 0) "осталось ${clock(left)}" else "ключ кончился"
+            }
+            if (short && System.currentTimeMillis() - leftCheckAt > 30000L) {
+                leftCheckAt = System.currentTimeMillis()
+                askLeft()
             }
             handler.postDelayed(this, 1000)
         }
@@ -224,6 +237,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun loggedIn() = prefs.getBoolean("logged_in", false)
 
+    private fun askLeft() {
+        val code = prefs.getString("wg_key", "")?.trim().orEmpty()
+        if (!(code.startsWith("key") && code.length in 11..13)) return
+        Thread {
+            try {
+                val url = java.net.URL("http://195.210.47.36:8787/check?key=" + java.net.URLEncoder.encode(code, "UTF-8"))
+                val text = url.openStream().bufferedReader().use { it.readText() }
+                val seconds = Regex("\"seconds_left\"\s*:\s*(\d+)").find(text)?.groupValues?.get(1)?.toLongOrNull() ?: return@Thread
+                untilMs = System.currentTimeMillis() + seconds * 1000L
+                handler.post {
+                    proBadge.visibility = View.VISIBLE
+                    proBadge.text = if (seconds > 0) "осталось ${clock(seconds.toInt())}" else "ключ кончился"
+                }
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
     private fun hasPro() = !prefs.getString("wg_key", "").isNullOrBlank()
 
     private fun online(): Boolean {
@@ -263,6 +294,7 @@ class MainActivity : AppCompatActivity() {
         clearProKey.visibility = if (on) View.VISIBLE else View.GONE
         val saved = prefs.getString("wg_key", "") ?: ""
         if (proKeyInput.text.toString() != saved) proKeyInput.setText(saved)
+        askLeft()
     }
 
     private fun saveKey() {
