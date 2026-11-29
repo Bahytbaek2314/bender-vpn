@@ -244,7 +244,10 @@ class MainActivity : AppCompatActivity() {
             try {
                 val url = java.net.URL("http://195.210.47.36:8787/check?key=" + java.net.URLEncoder.encode(code, "UTF-8"))
                 val text = url.openStream().bufferedReader().use { it.readText() }
-                val seconds = Regex("\"seconds_left\"\s*:\s*(\d+)").find(text)?.groupValues?.get(1)?.toLongOrNull() ?: return@Thread
+                val at = text.indexOf("seconds_left")
+                if (at < 0) return@Thread
+                val digits = text.substring(at).dropWhile { !it.isDigit() }.takeWhile { it.isDigit() }
+                val seconds = digits.toLongOrNull() ?: return@Thread
                 untilMs = System.currentTimeMillis() + seconds * 1000L
                 handler.post {
                     proBadge.visibility = View.VISIBLE
