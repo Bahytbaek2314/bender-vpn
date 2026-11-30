@@ -1,7 +1,4 @@
-using System.Diagnostics;
-using System.Net.Http;
-using System.Net.NetworkInformation;
-using System.Reflection;
+using System.Drawing.Drawing2D;
 
 namespace Magga;
 
@@ -17,16 +14,50 @@ static class Program
     }
 }
 
+sealed class Place
+{
+    public required string Key { get; init; }
+    public required string Country { get; init; }
+    public required string City { get; init; }
+    public required int Ping { get; init; }
+    public required string Flag { get; init; }
+}
+
 sealed class Desk : Form
 {
-    readonly Button power = new();
-    readonly Label state = new();
-    readonly Label ping = new();
-    readonly System.Windows.Forms.Timer clock = new();
-    DateTime since;
-    bool busy;
+    static readonly Color Ink = Color.FromArgb(5, 5, 5);
+    static readonly Color PanelBg = Color.FromArgb(18, 18, 22);
+    static readonly Color Card = Color.FromArgb(26, 26, 32);
+    static readonly Color Accent = Color.FromArgb(179, 136, 255);
+    static readonly Color AccentDim = Color.FromArgb(42, 32, 64);
+    static readonly Color Ok = Color.FromArgb(61, 220, 132);
+    static readonly Color Warn = Color.FromArgb(255, 154, 60);
+    static readonly Color Muted = Color.FromArgb(141, 141, 152);
+    static readonly Color Fg = Color.FromArgb(245, 245, 246);
+
+    static readonly Place[] Places =
+    {
+        new() { Key = "ALMATY", Country = "Казахстан", City = "Алматы", Ping = 12, Flag = "kz" },
+        new() { Key = "GERMANY", Country = "Германия", City = "Франкфурт", Ping = 23, Flag = "de" },
+        new() { Key = "FRANCE", Country = "Франция", City = "Париж", Ping = 31, Flag = "fr" },
+        new() { Key = "RUSSIA", Country = "Россия", City = "Москва", Ping = 18, Flag = "ru" },
+        new() { Key = "ENGLAND", Country = "Англия", City = "Лондон", Ping = 41, Flag = "gb" },
+        new() { Key = "NETHERLANDS", Country = "Нидерланды", City = "Амстердам", Ping = 28, Flag = "nl" },
+    };
+
+    readonly Panel stage = new() { Dock = DockStyle.Fill, BackColor = Ink };
+    readonly Label note = new() { Dock = DockStyle.Bottom, Height = 0, ForeColor = Accent, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0) };
+    readonly Panel nav = new() { Dock = DockStyle.Bottom, Height = 64, BackColor = PanelBg };
+    readonly System.Windows.Forms.Timer clock = new() { Interval = 1000 };
+
+    string page = "home";
+    string server = "ALMATY";
+    string link = "off";
+    string proKey = "";
+    string draft = "";
     int tick;
-    bool up;
+    int job;
+    DateTime since;
 
     public Desk()
     {
@@ -34,189 +65,380 @@ sealed class Desk : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(420, 640);
-        BackColor = Color.FromArgb(5, 5, 5);
-        ForeColor = Color.FromArgb(245, 245, 246);
+        ClientSize = new Size(420, 760);
+        BackColor = Ink;
+        ForeColor = Fg;
         Font = new Font("Segoe UI", 11);
 
-        Controls.Add(new Label
+        var names = new[] { "Главная", "Premium", "Локации", "Настройки" };
+        var keys = new[] { "home", "premium", "locations", "settings" };
+        for (var i = 0; i < 4; i++)
         {
-            Text = "MAGGA",
-            Bounds = new Rectangle(0, 40, 420, 40),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 18, FontStyle.Bold),
-            ForeColor = Color.White
-        });
-        power.SetBounds(130, 150, 160, 160);
-        power.FlatStyle = FlatStyle.Flat;
-        power.FlatAppearance.BorderSize = 0;
-        power.BackColor = Color.FromArgb(26, 26, 32);
-        power.Font = new Font("Segoe UI", 28, FontStyle.Bold);
-        power.Click += async (_, _) => await Toggle();
-        state.SetBounds(16, 340, 388, 36);
-        state.TextAlign = ContentAlignment.MiddleCenter;
-        var card = new Label
+            var key = keys[i];
+            var tab = new Button
+            {
+                Text = names[i],
+                Bounds = new Rectangle(i * 105, 8, 105, 48),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Muted,
+                BackColor = PanelBg,
+                Font = new Font("Segoe UI", 9)
+            };
+            tab.FlatAppearance.BorderSize = 0;
+            tab.Click += (_, _) => ShowPage(key);
+            nav.Controls.Add(tab);
+        }
+
+        Controls.Add(stage);
+        Controls.Add(note);
+        Controls.Add(nav);
+        clock.Tick += (_, _) =>
         {
-            Text = "Казахстан\nАлматы",
-            Bounds = new Rectangle(28, 410, 240, 52),
-            ForeColor = Color.White
+            tick++;
+            RefreshPings();
         };
-        ping.SetBounds(250, 416, 140, 36);
-        ping.TextAlign = ContentAlignment.MiddleRight;
-        ping.ForeColor = Color.FromArgb(61, 220, 132);
-        ping.Text = "—";
-        Controls.Add(new Label
+        clock.Start();
+        ShowPage("home");
+    }
+
+    Place Current => Places.First(p => p.Key == server);
+
+    int Live(int basePing, int salt) => Math.Max(8, basePing + ((tick + salt) * 3) % 7 - 3);
+
+    void ShowPage(string next)
+    {
+        page = next;
+        stage.Controls.Clear();
+        PaintNav();
+        if (page == "home") BuildHome();
+        else if (page == "locations") BuildLocations();
+        else if (page == "premium") BuildPremium();
+        else BuildSettings();
+    }
+
+    void PaintNav()
+    {
+        var keys = new[] { "home", "premium", "locations", "settings" };
+        for (var i = 0; i < nav.Controls.Count; i++)
         {
-            Text = "Настоящий WireGuard на сервер Алматы. Тот же ключ, что в телефоне: второе устройство выбьет первое.",
-            Bounds = new Rectangle(28, 500, 364, 72),
-            ForeColor = Color.FromArgb(141, 141, 152)
-        });
-        Controls.Add(power);
-        Controls.Add(state);
-        Controls.Add(card);
-        Controls.Add(ping);
-        Load += (_, _) =>
+            var tab = (Button)nav.Controls[i];
+            var on = keys[i] == page;
+            tab.ForeColor = on ? Accent : Muted;
+            tab.BackColor = on ? AccentDim : PanelBg;
+        }
+    }
+
+    void SetNote(string text)
+    {
+        note.Text = text;
+        note.Height = text.Length == 0 ? 0 : 32;
+    }
+
+    void RefreshPings()
+    {
+        Walk(stage);
+    }
+
+    void Walk(Control parent)
+    {
+        foreach (Control control in parent.Controls)
         {
-            var path = new System.Drawing.Drawing2D.GraphicsPath();
+            if (control.Tag is int[] pair && control is Label ping)
+                ping.Text = Live(pair[0], pair[1]) + " ms";
+            if (control.Tag as string == "status" && link == "on")
+                control.Text = "Подключено · " + (DateTime.Now - since).ToString(@"mm\:ss");
+            if (control.HasChildren) Walk(control);
+        }
+    }
+
+    void BuildHome()
+    {
+        var ping = Live(Current.Ping, Current.Ping);
+        stage.Controls.Add(LabelAt("MAGGA", 0, 28, 420, 36, 18, FontStyle.Bold, Fg, ContentAlignment.MiddleCenter));
+        var power = new Button
+        {
+            Bounds = new Rectangle(130, 110, 160, 160),
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 32, FontStyle.Bold),
+            Text = link == "on" ? "✓" : "⏻",
+            BackColor = Card,
+            ForeColor = link == "on" ? Ok : link == "connecting" ? Warn : Accent
+        };
+        power.FlatAppearance.BorderSize = 0;
+        power.Click += (_, _) => Toggle();
+        power.HandleCreated += (_, _) =>
+        {
+            using var path = new GraphicsPath();
             path.AddEllipse(0, 0, power.Width - 1, power.Height - 1);
             power.Region = new Region(path);
         };
-        clock.Interval = 1000;
-        clock.Tick += async (_, _) =>
+        stage.Controls.Add(power);
+        var status = link == "on"
+            ? "Подключено · " + (DateTime.Now - since).ToString(@"mm\:ss")
+            : link == "connecting" ? "Подключение..." : "Отключено";
+        var tone = link == "on" ? Ok : link == "connecting" ? Warn : Muted;
+        var statusLabel = LabelAt(status, 16, 290, 388, 32, 12, FontStyle.Regular, tone, ContentAlignment.MiddleCenter);
+        statusLabel.Tag = "status";
+        stage.Controls.Add(statusLabel);
+
+        var card = new Panel { Bounds = new Rectangle(20, 350, 380, 72), BackColor = Card, Cursor = Cursors.Hand };
+        card.Controls.Add(Flag(Current.Flag, 14, 18));
+        card.Controls.Add(LabelAt(Current.Country, 64, 12, 160, 26, 12, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        card.Controls.Add(LabelAt(Current.City, 64, 36, 160, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
+        var pingLabel = LabelAt(ping + " ms", 220, 20, 72, 28, 11, FontStyle.Regular, ping <= 80 ? Ok : Warn, ContentAlignment.MiddleRight);
+        pingLabel.Tag = new[] { Current.Ping, Current.Ping };
+        card.Controls.Add(pingLabel);
+        card.Controls.Add(Bars(ping, 300, 26));
+        card.Controls.Add(LabelAt("›", 336, 16, 28, 36, 16, FontStyle.Regular, Muted, ContentAlignment.MiddleCenter));
+        card.Click += (_, _) => ShowPage("locations");
+        foreach (Control child in card.Controls) child.Click += (_, _) => ShowPage("locations");
+        stage.Controls.Add(card);
+    }
+
+    void BuildLocations()
+    {
+        stage.Controls.Add(LabelAt("Локации", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        var scroll = new Panel { Bounds = new Rectangle(0, 64, 420, 620), AutoScroll = true, BackColor = Ink };
+        var y = 0;
+        for (var i = 0; i < Places.Length; i++)
         {
-            if (Interlocked.Exchange(ref tick, 1) == 1) return;
-            try
+            var place = Places[i];
+            var chosen = place.Key == server;
+            var row = new Panel { Bounds = new Rectangle(16, y, 372, 68), BackColor = chosen ? AccentDim : Card, Cursor = Cursors.Hand };
+            var captured = place;
+            void Pick(object? _, EventArgs __) => Choose(captured);
+            row.Click += Pick;
+            row.Controls.Add(Flag(place.Flag, 12, 16));
+            row.Controls.Add(LabelAt(place.Country, 62, 8, 150, 28, 12, FontStyle.Regular, chosen ? Accent : Fg, ContentAlignment.MiddleLeft));
+            row.Controls.Add(LabelAt(place.City, 62, 34, 150, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
+            row.Controls.Add(LabelAt("♛", 214, 18, 24, 28, 12, FontStyle.Regular, Accent, ContentAlignment.MiddleCenter));
+            var ms = Live(place.Ping, place.Ping + i);
+            var pingLabel = LabelAt(ms + " ms", 238, 18, 64, 28, 10, FontStyle.Regular, Ok, ContentAlignment.MiddleRight);
+            pingLabel.Tag = new[] { place.Ping, place.Ping + i };
+            row.Controls.Add(pingLabel);
+            row.Controls.Add(Bars(ms, 308, 24));
+            if (chosen) row.Controls.Add(LabelAt("✓", 338, 18, 24, 28, 12, FontStyle.Regular, Accent, ContentAlignment.MiddleCenter));
+            foreach (Control child in row.Controls) child.Click += Pick;
+            scroll.Controls.Add(row);
+            y += 76;
+        }
+        stage.Controls.Add(scroll);
+    }
+
+    void BuildPremium()
+    {
+        var has = proKey.Length > 0;
+        stage.Controls.Add(LabelAt("Premium", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        stage.Controls.Add(LabelAt(has ? "Ключ активен" : "Ключа нет", 20, 58, 380, 28, 14, FontStyle.Regular, has ? Ok : Muted, ContentAlignment.MiddleLeft));
+        if (has)
+        {
+            var card = new Panel { Bounds = new Rectangle(20, 104, 380, 140), BackColor = Card };
+            card.Controls.Add(LabelAt("Ключ", 16, 12, 340, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
+            card.Controls.Add(LabelAt(proKey, 16, 36, 348, 40, 12, FontStyle.Regular, Fg, ContentAlignment.TopLeft));
+            var drop = ButtonAt("Удалить ключ", 16, 88, 348, 40, Card, Muted);
+            drop.Click += (_, _) =>
             {
-                var snap = await Task.Run(() => (On: ServiceOn(), Ms: Probe()));
-                up = snap.On;
-                ping.Text = snap.Ms;
-                ShowState();
+                proKey = "";
+                draft = "";
+                link = "off";
+                SetNote("Ключ удалён");
+                ShowPage("premium");
+            };
+            card.Controls.Add(drop);
+            stage.Controls.Add(card);
+            return;
+        }
+
+        var steps = new Panel { Bounds = new Rectangle(20, 104, 380, 110), BackColor = Card };
+        steps.Controls.Add(LabelAt("1. Оплати подписку в Telegram-боте", 16, 12, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        steps.Controls.Add(LabelAt("2. Скопируй ключ из бота", 16, 40, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        steps.Controls.Add(LabelAt("3. Вставь ключ ниже", 16, 68, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        stage.Controls.Add(steps);
+        var box = new TextBox
+        {
+            Bounds = new Rectangle(20, 230, 380, 36),
+            BackColor = Card,
+            ForeColor = Fg,
+            BorderStyle = BorderStyle.FixedSingle,
+            Text = draft
+        };
+        box.TextChanged += (_, _) => draft = box.Text;
+        stage.Controls.Add(box);
+        var save = ButtonAt("Активировать Premium", 20, 280, 380, 44, Accent, Ink);
+        save.Click += (_, _) =>
+        {
+            if (draft.Trim().Length == 0)
+            {
+                SetNote("Вставь ключ");
+                return;
             }
-            finally { Interlocked.Exchange(ref tick, 0); }
+            proKey = draft.Trim();
+            SetNote("Premium включён");
+            ShowPage("premium");
         };
-        clock.Start();
-        ShowState();
+        stage.Controls.Add(save);
     }
 
-    void ShowState()
+    void BuildSettings()
     {
-        power.Text = busy ? "…" : up ? "✓" : "⏻";
-        power.ForeColor = up ? Color.FromArgb(61, 220, 132) : Color.FromArgb(179, 136, 255);
-        if (busy)
+        stage.Controls.Add(LabelAt("Настройки", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        AddSetting(72, "Поддержка", "Ключ Premium приходит из Telegram-бота. Если не пришёл, напиши туда же.");
+        AddSetting(140, "Наш Telegram", "Бот присылает ключ Premium. Его нужно вставить во вкладке Premium.");
+    }
+
+    void AddSetting(int y, string title, string body)
+    {
+        var row = ButtonAt(title + "          ›", 20, y, 380, 56, Card, Fg);
+        row.TextAlign = ContentAlignment.MiddleLeft;
+        row.Padding = new Padding(16, 0, 0, 0);
+        row.Click += (_, _) => MessageBox.Show(this, body, title);
+        stage.Controls.Add(row);
+    }
+
+    void Choose(Place place)
+    {
+        if (proKey.Length == 0)
         {
-            state.Text = "Подключение...";
-            state.ForeColor = Color.FromArgb(255, 154, 60);
+            NeedKey();
             return;
         }
-        if (up)
+        link = "off";
+        server = place.Key;
+        SetNote("");
+        ShowPage("home");
+    }
+
+    void Toggle()
+    {
+        if (link != "off")
         {
-            if (since == default) since = DateTime.Now;
-            state.Text = "Подключено · " + (DateTime.Now - since).ToString(@"hh\:mm\:ss");
-            state.ForeColor = Color.FromArgb(61, 220, 132);
+            job++;
+            link = "off";
+            ShowPage("home");
             return;
         }
-        since = default;
-        state.Text = "Нажми для подключения";
-        state.ForeColor = Color.FromArgb(141, 141, 152);
-    }
-
-    async Task Toggle()
-    {
-        if (busy) return;
-        busy = true;
-        power.Enabled = false;
-        ShowState();
-        string? err = null;
-        try
+        if (proKey.Length == 0)
         {
-            var was = up;
-            err = await Task.Run(() => was ? Down() : Connect());
-            up = ServiceOn();
-            if (up) since = DateTime.Now;
+            NeedKey();
+            return;
         }
-        catch (Exception ex) { err = ex.Message; }
-        busy = false;
-        power.Enabled = true;
-        ShowState();
-        if (!string.IsNullOrEmpty(err)) MessageBox.Show(this, err, "MAGGA");
-    }
-
-    static bool ServiceOn() => Query().Contains("RUNNING");
-
-    static string Query()
-    {
-        var (_, log) = Exec(Path.Combine(Environment.SystemDirectory, "sc.exe"), "query", "WireGuardTunnel$almaty");
-        return log;
-    }
-
-    static string Probe()
-    {
-        try
+        var mine = ++job;
+        link = "connecting";
+        SetNote("");
+        ShowPage("home");
+        var wait = new System.Windows.Forms.Timer { Interval = 1400 };
+        wait.Tick += (_, _) =>
         {
-            using var p = new Ping();
-            var r = p.Send("195.210.47.36", 800);
-            return r.Status == IPStatus.Success ? r.RoundtripTime + " ms" : "—";
-        }
-        catch { return "—"; }
-    }
-
-    static string? Connect()
-    {
-        var wg = EnsureWireGuard();
-        if (!File.Exists(wg)) return "WireGuard не установился. Нужны интернет и права администратора.";
-        var conf = WriteConf();
-        Exec(wg, "/uninstalltunnelservice", "almaty");
-        var (code, log) = Exec(wg, "/installtunnelservice", conf);
-        if (code != 0) return "Туннель не поднялся.\n" + log;
-        Exec(Path.Combine(Environment.SystemDirectory, "sc.exe"), "start", "WireGuardTunnel$almaty");
-        return ServiceOn() ? null : "Служба туннеля не запустилась.";
-    }
-
-    static string? Down()
-    {
-        var wg = WgExe();
-        if (File.Exists(wg)) Exec(wg, "/uninstalltunnelservice", "almaty");
-        return null;
-    }
-
-    static string WgExe() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WireGuard", "wireguard.exe");
-
-    static string EnsureWireGuard()
-    {
-        var wg = WgExe();
-        if (File.Exists(wg)) return wg;
-        var msi = Path.Combine(Path.GetTempPath(), "wireguard-amd64.msi");
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
-        File.WriteAllBytes(msi, http.GetByteArrayAsync("https://download.wireguard.com/windows-client/wireguard-amd64-latest.msi").GetAwaiter().GetResult());
-        Exec(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "/i", msi, "/qn", "/norestart", "DO_NOT_LAUNCH=1");
-        return WgExe();
-    }
-
-    static string WriteConf()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("almaty.conf")
-            ?? throw new InvalidOperationException("Конфиг сервера не вшит");
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MAGGA");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "almaty.conf");
-        using var file = File.Create(path);
-        stream.CopyTo(file);
-        return path;
-    }
-
-    static (int code, string log) Exec(string file, params string[] args)
-    {
-        var info = new ProcessStartInfo(file)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            wait.Stop();
+            wait.Dispose();
+            if (job != mine) return;
+            link = "on";
+            since = DateTime.Now;
+            ShowPage("home");
         };
-        foreach (var arg in args) info.ArgumentList.Add(arg);
-        using var p = Process.Start(info)!;
-        var log = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-        if (!p.WaitForExit(180000)) return (1, "слишком долго");
-        return (p.ExitCode, log.Trim());
+        wait.Start();
+    }
+
+    void NeedKey()
+    {
+        using var box = new Form
+        {
+            Text = "Premium",
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            ClientSize = new Size(320, 150),
+            BackColor = PanelBg,
+            ForeColor = Fg,
+            MaximizeBox = false,
+            MinimizeBox = false
+        };
+        box.Controls.Add(LabelAt("Нужен ключ Premium", 16, 20, 288, 32, 12, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        var close = ButtonAt("Закрыть", 16, 80, 136, 40, Card, Fg);
+        var go = ButtonAt("Подписка", 168, 80, 136, 40, Accent, Ink);
+        close.Click += (_, _) => box.Close();
+        go.Click += (_, _) =>
+        {
+            box.Close();
+            ShowPage("premium");
+        };
+        box.Controls.Add(close);
+        box.Controls.Add(go);
+        box.ShowDialog(this);
+    }
+
+    Label LabelAt(string text, int x, int y, int w, int h, int size, FontStyle style, Color color, ContentAlignment align)
+    {
+        return new Label
+        {
+            Text = text,
+            Bounds = new Rectangle(x, y, w, h),
+            Font = new Font("Segoe UI", size, style),
+            ForeColor = color,
+            BackColor = Color.Transparent,
+            TextAlign = align,
+            AutoEllipsis = true
+        };
+    }
+
+    Button ButtonAt(string text, int x, int y, int w, int h, Color back, Color fore)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Bounds = new Rectangle(x, y, w, h),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = back,
+            ForeColor = fore,
+            Font = new Font("Segoe UI", 11)
+        };
+        button.FlatAppearance.BorderSize = 0;
+        return button;
+    }
+
+    Panel Flag(string code, int x, int y)
+    {
+        Color[] bands = code switch
+        {
+            "de" => new[] { Color.Black, Color.FromArgb(220, 40, 40), Color.FromArgb(255, 204, 0) },
+            "fr" => new[] { Color.FromArgb(0, 85, 164), Color.White, Color.FromArgb(239, 65, 53) },
+            "ru" => new[] { Color.White, Color.FromArgb(0, 57, 166), Color.FromArgb(213, 43, 30) },
+            "gb" => new[] { Color.FromArgb(1, 33, 105), Color.White, Color.FromArgb(200, 16, 46) },
+            "nl" => new[] { Color.FromArgb(174, 28, 40), Color.White, Color.FromArgb(33, 70, 139) },
+            _ => new[] { Color.FromArgb(0, 174, 239), Color.FromArgb(0, 174, 239), Color.FromArgb(255, 204, 0) }
+        };
+        var vertical = code is "fr" or "gb";
+        var box = new Panel { Bounds = new Rectangle(x, y, 40, 28), BackColor = Card };
+        box.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            if (vertical)
+            {
+                var w = box.Width / 3;
+                for (var i = 0; i < 3; i++) g.FillRectangle(new SolidBrush(bands[i]), i * w, 0, w + 1, box.Height);
+            }
+            else
+            {
+                var h = box.Height / 3;
+                for (var i = 0; i < 3; i++) g.FillRectangle(new SolidBrush(bands[i]), 0, i * h, box.Width, h + 1);
+            }
+        };
+        return box;
+    }
+
+    Panel Bars(int ping, int x, int y)
+    {
+        var lit = ping <= 50 ? 4 : ping <= 80 ? 3 : ping <= 130 ? 2 : 1;
+        var color = ping <= 80 ? Ok : Warn;
+        var box = new Panel { Bounds = new Rectangle(x, y, 28, 16), BackColor = Color.Transparent };
+        box.Paint += (_, e) =>
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var h = 4 + i * 3;
+                using var brush = new SolidBrush(i < lit ? color : Color.FromArgb(42, 42, 50));
+                e.Graphics.FillRectangle(brush, i * 7, 16 - h, 4, h);
+            }
+        };
+        return box;
     }
 }

@@ -13,9 +13,4 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="almaty.conf">
-      <LogicalName>almaty.conf</LogicalName>
-    </EmbeddedResource>
-  </ItemGroup>
 </Project>
