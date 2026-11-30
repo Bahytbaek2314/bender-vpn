@@ -1,5 +1,7 @@
 name: Build APK
 on: [push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +25,13 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest-apk >/dev/null 2>&1; then
+            gh release create latest-apk --title "MAGGA" --notes "Latest build" --latest
+          fi
+          gh release upload latest-apk app/build/outputs/apk/debug/app-debug.apk --clobber
+          gh release edit latest-apk --latest
