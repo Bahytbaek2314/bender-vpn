@@ -121,8 +121,7 @@ class MainActivity : AppCompatActivity() {
             val short = code.startsWith("key") && code.length in 11..13
             if (short && untilMs > 0L) {
                 val left = ((untilMs - System.currentTimeMillis()) / 1000L).toInt()
-                keyTimeRow.visibility = View.VISIBLE
-                proBadge.text = if (left > 0) "${leftText(left)}" else "ключ кончился"
+                showLeft(left)
             }
             if (short && System.currentTimeMillis() - leftCheckAt > 30000L) {
                 leftCheckAt = System.currentTimeMillis()
@@ -251,8 +250,7 @@ class MainActivity : AppCompatActivity() {
                 val seconds = digits.toLongOrNull() ?: return@Thread
                 untilMs = System.currentTimeMillis() + seconds * 1000L
                 handler.post {
-                    keyTimeRow.visibility = View.VISIBLE
-                    proBadge.text = if (seconds > 0) "${leftText(seconds.toInt())}" else "ключ кончился"
+                    showLeft(seconds.toInt())
                 }
             } catch (_: Exception) {
             }
@@ -283,7 +281,23 @@ class MainActivity : AppCompatActivity() {
         val d = t / 86400
         val h = (t % 86400) / 3600
         val m = (t % 3600) / 60
-        return word(d, "день", "дня", "дней") + " " + word(h, "час", "часа", "часов") + " " + word(m, "минута", "минуты", "минут")
+        val parts = ArrayList<String>()
+        if (d > 0) parts.add(word(d, "день", "дня", "дней"))
+        if (h > 0) parts.add(word(h, "час", "часа", "часов"))
+        if (m > 0 || parts.isEmpty()) parts.add(word(m, "минута", "минуты", "минут"))
+        return parts.joinToString(" ")
+    }
+
+    private fun showLeft(seconds: Int) {
+        keyTimeRow.visibility = View.VISIBLE
+        if (seconds <= 0) {
+            proBadge.text = "ключ кончился"
+            proBadge.setTextColor(0xFFFF5A5A.toInt())
+            return
+        }
+        proBadge.text = leftText(seconds)
+        val color = if (seconds < 3600) 0xFFFF5A5A.toInt() else if (seconds < 86400) 0xFFFFB020.toInt() else 0xFFD0D0D0.toInt()
+        proBadge.setTextColor(color)
     }
 
     private fun clock(total: Int): String {
