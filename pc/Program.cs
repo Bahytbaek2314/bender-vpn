@@ -47,7 +47,7 @@ sealed class Desk : Form
 
     readonly Panel stage = new() { Dock = DockStyle.Fill, BackColor = Ink };
     readonly Label note = new() { Dock = DockStyle.Bottom, Height = 0, ForeColor = Accent, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0) };
-    readonly Panel nav = new() { Dock = DockStyle.Bottom, Height = 64, BackColor = PanelBg };
+    readonly Panel nav = new() { Dock = DockStyle.Bottom, Height = 70, BackColor = PanelBg };
     readonly System.Windows.Forms.Timer clock = new() { Interval = 1000 };
 
     string page = "home";
@@ -65,10 +65,10 @@ sealed class Desk : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(420, 760);
+        ClientSize = new Size(390, 820);
         BackColor = Ink;
         ForeColor = Fg;
-        Font = new Font("Segoe UI", 11);
+        Font = new Font("Segoe UI", 10);
 
         var names = new[] { "Главная", "Premium", "Локации", "Настройки" };
         var keys = new[] { "home", "premium", "locations", "settings" };
@@ -78,7 +78,7 @@ sealed class Desk : Form
             var tab = new Button
             {
                 Text = names[i],
-                Bounds = new Rectangle(i * 105, 8, 105, 48),
+                Bounds = new Rectangle(i * 97, 6, 97, 58),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Muted,
                 BackColor = PanelBg,
@@ -154,12 +154,13 @@ sealed class Desk : Form
     void BuildHome()
     {
         var ping = Live(Current.Ping, Current.Ping);
-        stage.Controls.Add(LabelAt("MAGGA", 0, 28, 420, 36, 18, FontStyle.Bold, Fg, ContentAlignment.MiddleCenter));
+        stage.Controls.Add(LabelAt("MAGGA", 0, 24, 390, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleCenter));
+
         var power = new Button
         {
-            Bounds = new Rectangle(130, 110, 160, 160),
+            Bounds = new Rectangle(115, 90, 160, 160),
             FlatStyle = FlatStyle.Flat,
-            Font = new Font("Segoe UI", 32, FontStyle.Bold),
+            Font = new Font("Segoe UI", 36, FontStyle.Bold),
             Text = link == "on" ? "✓" : "⏻",
             BackColor = Card,
             ForeColor = link == "on" ? Ok : link == "connecting" ? Warn : Accent
@@ -173,23 +174,24 @@ sealed class Desk : Form
             power.Region = new Region(path);
         };
         stage.Controls.Add(power);
+
         var status = link == "on"
             ? "Подключено · " + (DateTime.Now - since).ToString(@"mm\:ss")
             : link == "connecting" ? "Подключение..." : "Отключено";
         var tone = link == "on" ? Ok : link == "connecting" ? Warn : Muted;
-        var statusLabel = LabelAt(status, 16, 290, 388, 32, 12, FontStyle.Regular, tone, ContentAlignment.MiddleCenter);
+        var statusLabel = LabelAt(status, 16, 270, 358, 32, 13, FontStyle.Regular, tone, ContentAlignment.MiddleCenter);
         statusLabel.Tag = "status";
         stage.Controls.Add(statusLabel);
 
-        var card = new Panel { Bounds = new Rectangle(20, 350, 380, 72), BackColor = Card, Cursor = Cursors.Hand };
-        card.Controls.Add(Flag(Current.Flag, 14, 18));
-        card.Controls.Add(LabelAt(Current.Country, 64, 12, 160, 26, 12, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
-        card.Controls.Add(LabelAt(Current.City, 64, 36, 160, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
-        var pingLabel = LabelAt(ping + " ms", 220, 20, 72, 28, 11, FontStyle.Regular, ping <= 80 ? Ok : Warn, ContentAlignment.MiddleRight);
+        var card = new Panel { Bounds = new Rectangle(16, 320, 358, 76), BackColor = Card, Cursor = Cursors.Hand };
+        card.Controls.Add(Flag(Current.Flag, 12, 22));
+        card.Controls.Add(LabelAt(Current.Country, 62, 14, 140, 26, 12, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        card.Controls.Add(LabelAt(Current.City, 62, 38, 140, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
+        var pingLabel = LabelAt(ping + " ms", 200, 24, 70, 28, 11, FontStyle.Regular, ping <= 80 ? Ok : Warn, ContentAlignment.MiddleRight);
         pingLabel.Tag = new[] { Current.Ping, Current.Ping };
         card.Controls.Add(pingLabel);
-        card.Controls.Add(Bars(ping, 300, 26));
-        card.Controls.Add(LabelAt("›", 336, 16, 28, 36, 16, FontStyle.Regular, Muted, ContentAlignment.MiddleCenter));
+        card.Controls.Add(Bars(ping, 280, 28));
+        card.Controls.Add(LabelAt("›", 318, 20, 28, 36, 16, FontStyle.Regular, Muted, ContentAlignment.MiddleCenter));
         card.Click += (_, _) => ShowPage("locations");
         foreach (Control child in card.Controls) child.Click += (_, _) => ShowPage("locations");
         stage.Controls.Add(card);
@@ -197,30 +199,29 @@ sealed class Desk : Form
 
     void BuildLocations()
     {
-        stage.Controls.Add(LabelAt("Локации", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
-        var scroll = new Panel { Bounds = new Rectangle(0, 64, 420, 620), AutoScroll = true, BackColor = Ink };
+        stage.Controls.Add(LabelAt("Локации", 16, 16, 358, 40, 24, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        var scroll = new Panel { Bounds = new Rectangle(0, 64, 390, 680), AutoScroll = true, BackColor = Ink };
         var y = 0;
         for (var i = 0; i < Places.Length; i++)
         {
             var place = Places[i];
             var chosen = place.Key == server;
-            var row = new Panel { Bounds = new Rectangle(16, y, 372, 68), BackColor = chosen ? AccentDim : Card, Cursor = Cursors.Hand };
+            var row = new Panel { Bounds = new Rectangle(12, y, 366, 70), BackColor = chosen ? AccentDim : Card, Cursor = Cursors.Hand };
             var captured = place;
             void Pick(object? _, EventArgs __) => Choose(captured);
             row.Click += Pick;
-            row.Controls.Add(Flag(place.Flag, 12, 16));
-            row.Controls.Add(LabelAt(place.Country, 62, 8, 150, 28, 12, FontStyle.Regular, chosen ? Accent : Fg, ContentAlignment.MiddleLeft));
-            row.Controls.Add(LabelAt(place.City, 62, 34, 150, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
-            row.Controls.Add(LabelAt("♛", 214, 18, 24, 28, 12, FontStyle.Regular, Accent, ContentAlignment.MiddleCenter));
+            row.Controls.Add(Flag(place.Flag, 10, 18));
+            row.Controls.Add(LabelAt(place.Country, 58, 10, 150, 26, 12, FontStyle.Regular, chosen ? Accent : Fg, ContentAlignment.MiddleLeft));
+            row.Controls.Add(LabelAt(place.City, 58, 36, 150, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
             var ms = Live(place.Ping, place.Ping + i);
-            var pingLabel = LabelAt(ms + " ms", 238, 18, 64, 28, 10, FontStyle.Regular, Ok, ContentAlignment.MiddleRight);
+            var pingLabel = LabelAt(ms + " ms", 220, 20, 70, 28, 10, FontStyle.Regular, Ok, ContentAlignment.MiddleRight);
             pingLabel.Tag = new[] { place.Ping, place.Ping + i };
             row.Controls.Add(pingLabel);
-            row.Controls.Add(Bars(ms, 308, 24));
-            if (chosen) row.Controls.Add(LabelAt("✓", 338, 18, 24, 28, 12, FontStyle.Regular, Accent, ContentAlignment.MiddleCenter));
+            row.Controls.Add(Bars(ms, 300, 26));
+            if (chosen) row.Controls.Add(LabelAt("✓", 332, 20, 24, 28, 12, FontStyle.Regular, Accent, ContentAlignment.MiddleCenter));
             foreach (Control child in row.Controls) child.Click += Pick;
             scroll.Controls.Add(row);
-            y += 76;
+            y += 78;
         }
         stage.Controls.Add(scroll);
     }
@@ -228,14 +229,14 @@ sealed class Desk : Form
     void BuildPremium()
     {
         var has = proKey.Length > 0;
-        stage.Controls.Add(LabelAt("Premium", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
-        stage.Controls.Add(LabelAt(has ? "Ключ активен" : "Ключа нет", 20, 58, 380, 28, 14, FontStyle.Regular, has ? Ok : Muted, ContentAlignment.MiddleLeft));
+        stage.Controls.Add(LabelAt("Premium", 16, 16, 358, 40, 24, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        stage.Controls.Add(LabelAt(has ? "Ключ активен" : "Ключа нет", 16, 60, 358, 28, 14, FontStyle.Regular, has ? Ok : Muted, ContentAlignment.MiddleLeft));
         if (has)
         {
-            var card = new Panel { Bounds = new Rectangle(20, 104, 380, 140), BackColor = Card };
-            card.Controls.Add(LabelAt("Ключ", 16, 12, 340, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
-            card.Controls.Add(LabelAt(proKey, 16, 36, 348, 40, 12, FontStyle.Regular, Fg, ContentAlignment.TopLeft));
-            var drop = ButtonAt("Удалить ключ", 16, 88, 348, 40, Card, Muted);
+            var card = new Panel { Bounds = new Rectangle(16, 104, 358, 140), BackColor = Card };
+            card.Controls.Add(LabelAt("Ключ", 16, 12, 320, 22, 10, FontStyle.Regular, Muted, ContentAlignment.MiddleLeft));
+            card.Controls.Add(LabelAt(proKey, 16, 36, 326, 40, 12, FontStyle.Regular, Fg, ContentAlignment.TopLeft));
+            var drop = ButtonAt("Удалить ключ", 16, 88, 326, 40, Card, Muted);
             drop.Click += (_, _) =>
             {
                 proKey = "";
@@ -249,14 +250,14 @@ sealed class Desk : Form
             return;
         }
 
-        var steps = new Panel { Bounds = new Rectangle(20, 104, 380, 110), BackColor = Card };
-        steps.Controls.Add(LabelAt("1. Оплати подписку в Telegram-боте", 16, 12, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
-        steps.Controls.Add(LabelAt("2. Скопируй ключ из бота", 16, 40, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
-        steps.Controls.Add(LabelAt("3. Вставь ключ ниже", 16, 68, 348, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        var steps = new Panel { Bounds = new Rectangle(16, 104, 358, 110), BackColor = Card };
+        steps.Controls.Add(LabelAt("1. Оплати подписку в Telegram-боте", 16, 12, 326, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        steps.Controls.Add(LabelAt("2. Скопируй ключ из бота", 16, 40, 326, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
+        steps.Controls.Add(LabelAt("3. Вставь ключ ниже", 16, 68, 326, 24, 11, FontStyle.Regular, Fg, ContentAlignment.MiddleLeft));
         stage.Controls.Add(steps);
         var box = new TextBox
         {
-            Bounds = new Rectangle(20, 230, 380, 36),
+            Bounds = new Rectangle(16, 230, 358, 36),
             BackColor = Card,
             ForeColor = Fg,
             BorderStyle = BorderStyle.FixedSingle,
@@ -264,7 +265,7 @@ sealed class Desk : Form
         };
         box.TextChanged += (_, _) => draft = box.Text;
         stage.Controls.Add(box);
-        var save = ButtonAt("Активировать Premium", 20, 280, 380, 44, Accent, Ink);
+        var save = ButtonAt("Активировать Premium", 16, 280, 358, 48, Accent, Ink);
         save.Click += (_, _) =>
         {
             if (draft.Trim().Length == 0)
@@ -281,14 +282,14 @@ sealed class Desk : Form
 
     void BuildSettings()
     {
-        stage.Controls.Add(LabelAt("Настройки", 20, 16, 380, 40, 22, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
+        stage.Controls.Add(LabelAt("Настройки", 16, 16, 358, 40, 24, FontStyle.Bold, Fg, ContentAlignment.MiddleLeft));
         AddSetting(72, "Поддержка", "Ключ Premium приходит из Telegram-бота. Если не пришёл, напиши туда же.");
         AddSetting(140, "Наш Telegram", "Бот присылает ключ Premium. Его нужно вставить во вкладке Premium.");
     }
 
     void AddSetting(int y, string title, string body)
     {
-        var row = ButtonAt(title + "          ›", 20, y, 380, 56, Card, Fg);
+        var row = ButtonAt(title + "          ›", 16, y, 358, 56, Card, Fg);
         row.TextAlign = ContentAlignment.MiddleLeft;
         row.Padding = new Padding(16, 0, 0, 0);
         row.Click += (_, _) => MessageBox.Show(this, body, title);
@@ -407,7 +408,7 @@ sealed class Desk : Form
             _ => new[] { Color.FromArgb(0, 174, 239), Color.FromArgb(0, 174, 239), Color.FromArgb(255, 204, 0) }
         };
         var vertical = code is "fr" or "gb";
-        var box = new Panel { Bounds = new Rectangle(x, y, 40, 28), BackColor = Card };
+        var box = new Panel { Bounds = new Rectangle(x, y, 36, 24), BackColor = Card };
         box.Paint += (_, e) =>
         {
             var g = e.Graphics;
