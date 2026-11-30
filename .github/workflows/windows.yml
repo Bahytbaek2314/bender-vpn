@@ -1,0 +1,32 @@
+name: Build Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish
+        run: dotnet publish pc\MaggaVpn.csproj -c Release -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAGGA-Windows
+          path: publish\MAGGA.exe
+          if-no-files-found: error
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest-windows
+          if ($LASTEXITCODE -ne 0) {
+            gh release create latest-windows --title "MAGGA Windows" --notes "Windows"
+          }
+          gh release upload latest-windows publish\MAGGA.exe --clobber
