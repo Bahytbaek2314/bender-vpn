@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var homeFlag: FlagView
     private lateinit var locationsBox: LinearLayout
     private lateinit var proBadge: TextView
+    private lateinit var keyTimeRow: LinearLayout
     private lateinit var homePro: TextView
     private lateinit var proState: TextView
     private lateinit var proKeyInput: EditText
@@ -120,8 +121,8 @@ class MainActivity : AppCompatActivity() {
             val short = code.startsWith("key") && code.length in 11..13
             if (short && untilMs > 0L) {
                 val left = ((untilMs - System.currentTimeMillis()) / 1000L).toInt()
-                proBadge.visibility = View.VISIBLE
-                proBadge.text = if (left > 0) "осталось ${leftText(left)}" else "ключ кончился"
+                keyTimeRow.visibility = View.VISIBLE
+                proBadge.text = if (left > 0) "${leftText(left)}" else "ключ кончился"
             }
             if (short && System.currentTimeMillis() - leftCheckAt > 30000L) {
                 leftCheckAt = System.currentTimeMillis()
@@ -143,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         homeFlag = findViewById(R.id.homeFlag)
         locationsBox = findViewById(R.id.locationsBox)
         proBadge = findViewById(R.id.proBadge)
+        keyTimeRow = findViewById(R.id.keyTimeRow)
         homePro = findViewById(R.id.homePro)
         proState = findViewById(R.id.proState)
         proKeyInput = findViewById(R.id.proKeyInput)
@@ -182,7 +184,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.proCard).background = round(0xFF161616.toInt(), 18f * density)
         proKeyInput.background = round(0xFF161616.toInt(), 16f * density, 0xFF3A3050.toInt())
         saveProKey.background = round(0xFFB388FF.toInt(), 16f * density)
-        proBadge.background = round(0xFF2A2040.toInt(), 100f * density)
         homePro.background = round(0xFF2A2040.toInt(), 20f * density)
         saveProKey.setOnClickListener { saveKey() }
         clearProKey.setOnClickListener { clearKey() }
@@ -250,8 +251,8 @@ class MainActivity : AppCompatActivity() {
                 val seconds = digits.toLongOrNull() ?: return@Thread
                 untilMs = System.currentTimeMillis() + seconds * 1000L
                 handler.post {
-                    proBadge.visibility = View.VISIBLE
-                    proBadge.text = if (seconds > 0) "осталось ${leftText(seconds.toInt())}" else "ключ кончился"
+                    keyTimeRow.visibility = View.VISIBLE
+                    proBadge.text = if (seconds > 0) "${leftText(seconds.toInt())}" else "ключ кончился"
                 }
             } catch (_: Exception) {
             }
@@ -270,12 +271,19 @@ class MainActivity : AppCompatActivity() {
         return (base + wave - 2).toInt().coerceAtLeast(8)
     }
 
+    private fun word(n: Int, one: String, few: String, many: String): String {
+        val n100 = kotlin.math.abs(n) % 100
+        val n10 = n100 % 10
+        val w = if (n100 in 11..14) many else if (n10 == 1) one else if (n10 in 2..4) few else many
+        return "$n $w"
+    }
+
     private fun leftText(total: Int): String {
         val t = total.coerceAtLeast(0)
         val d = t / 86400
         val h = (t % 86400) / 3600
         val m = (t % 3600) / 60
-        return "$d д $h ч $m мин"
+        return word(d, "день", "дня", "дней") + " " + word(h, "час", "часа", "часов") + " " + word(m, "минута", "минуты", "минут")
     }
 
     private fun clock(total: Int): String {
@@ -296,7 +304,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshPro() {
         val on = hasPro()
-        proBadge.visibility = if (on) View.VISIBLE else View.GONE
+        if (!on) keyTimeRow.visibility = View.GONE
         proState.text = if (on) {
             "Pro активен. Англия и Нидерланды открыты."
         } else {
