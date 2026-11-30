@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
             if (short && untilMs > 0L) {
                 val left = ((untilMs - System.currentTimeMillis()) / 1000L).toInt()
                 proBadge.visibility = View.VISIBLE
-                proBadge.text = if (left > 0) "осталось ${clock(left)}" else "ключ кончился"
+                proBadge.text = if (left > 0) "осталось ${leftText(left)}" else "ключ кончился"
             }
             if (short && System.currentTimeMillis() - leftCheckAt > 30000L) {
                 leftCheckAt = System.currentTimeMillis()
@@ -251,7 +251,7 @@ class MainActivity : AppCompatActivity() {
                 untilMs = System.currentTimeMillis() + seconds * 1000L
                 handler.post {
                     proBadge.visibility = View.VISIBLE
-                    proBadge.text = if (seconds > 0) "осталось ${clock(seconds.toInt())}" else "ключ кончился"
+                    proBadge.text = if (seconds > 0) "осталось ${leftText(seconds.toInt())}" else "ключ кончился"
                 }
             } catch (_: Exception) {
             }
@@ -268,6 +268,14 @@ class MainActivity : AppCompatActivity() {
     private fun livePing(base: Int, salt: Int): Int {
         val wave = ((System.currentTimeMillis() / 1000L) + salt) % 5
         return (base + wave - 2).toInt().coerceAtLeast(8)
+    }
+
+    private fun leftText(total: Int): String {
+        val t = total.coerceAtLeast(0)
+        val d = t / 86400
+        val h = (t % 86400) / 3600
+        val m = (t % 3600) / 60
+        return "$d д $h ч $m мин"
     }
 
     private fun clock(total: Int): String {
