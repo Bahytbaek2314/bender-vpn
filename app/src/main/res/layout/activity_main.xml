@@ -194,9 +194,48 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Оплати в боте и вставь ключ сюда."
+                        android:text="Ключа нет"
                         android:textColor="#AAAAAA"
-                        android:textSize="15sp"/>
+                        android:textSize="22sp"
+                        android:textStyle="bold"/>
+                    <LinearLayout
+                        android:id="@+id/proTimeRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginRight="6dp"
+                            android:text="&#9203;"
+                            android:textColor="#D0D0D0"
+                            android:textSize="16sp"/>
+                        <TextView
+                            android:id="@+id/proTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#D0D0D0"
+                            android:textSize="16sp"/>
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/proEngland"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Англия закрыта"
+                        android:textColor="#8E8E8E"
+                        android:textSize="16sp"/>
+                    <TextView
+                        android:id="@+id/proNetherlands"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Нидерланды закрыты"
+                        android:textColor="#8E8E8E"
+                        android:textSize="16sp"/>
                     <LinearLayout
                         android:id="@+id/proCard"
                         android:layout_width="match_parent"

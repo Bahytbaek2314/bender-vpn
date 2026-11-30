@@ -47,6 +47,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyTimeRow: LinearLayout
     private lateinit var homePro: TextView
     private lateinit var proState: TextView
+    private lateinit var proTimeRow: LinearLayout
+    private lateinit var proTime: TextView
+    private lateinit var proEngland: TextView
+    private lateinit var proNetherlands: TextView
     private lateinit var proKeyInput: EditText
     private lateinit var saveProKey: TextView
     private lateinit var clearProKey: TextView
@@ -146,6 +150,10 @@ class MainActivity : AppCompatActivity() {
         keyTimeRow = findViewById(R.id.keyTimeRow)
         homePro = findViewById(R.id.homePro)
         proState = findViewById(R.id.proState)
+        proTimeRow = findViewById(R.id.proTimeRow)
+        proTime = findViewById(R.id.proTime)
+        proEngland = findViewById(R.id.proEngland)
+        proNetherlands = findViewById(R.id.proNetherlands)
         proKeyInput = findViewById(R.id.proKeyInput)
         saveProKey = findViewById(R.id.saveProKey)
         clearProKey = findViewById(R.id.clearProKey)
@@ -293,11 +301,55 @@ class MainActivity : AppCompatActivity() {
         if (seconds <= 0) {
             proBadge.text = "ключ кончился"
             proBadge.setTextColor(0xFFFF5A5A.toInt())
+        } else {
+            proBadge.text = leftText(seconds)
+            val color = if (seconds < 3600) 0xFFFF5A5A.toInt() else if (seconds < 86400) 0xFFFFB020.toInt() else 0xFFD0D0D0.toInt()
+            proBadge.setTextColor(color)
+        }
+        paintPro()
+    }
+
+    private fun paintPro() {
+        val key = prefs.getString("wg_key", "")?.trim().orEmpty()
+        if (key.isEmpty()) {
+            proState.text = "Ключа нет"
+            proState.setTextColor(0xFFAAAAAA.toInt())
+            proTimeRow.visibility = View.GONE
+            proEngland.text = "Англия закрыта"
+            proEngland.setTextColor(0xFF8E8E8E.toInt())
+            proNetherlands.text = "Нидерланды закрыты"
+            proNetherlands.setTextColor(0xFF8E8E8E.toInt())
+            clearProKey.visibility = View.GONE
             return
         }
-        proBadge.text = leftText(seconds)
-        val color = if (seconds < 3600) 0xFFFF5A5A.toInt() else if (seconds < 86400) 0xFFFFB020.toInt() else 0xFFD0D0D0.toInt()
-        proBadge.setTextColor(color)
+        val known = untilMs > 0L
+        val left = if (known) ((untilMs - System.currentTimeMillis()) / 1000L).toInt() else 1
+        val alive = left > 0
+        if (!alive) {
+            proState.text = "Ключ кончился"
+            proState.setTextColor(0xFFFF5A5A.toInt())
+            proTimeRow.visibility = View.VISIBLE
+            proTime.text = "ключ кончился"
+            proTime.setTextColor(0xFFFF5A5A.toInt())
+        } else if (known) {
+            proState.text = "Ключ активен"
+            proState.setTextColor(0xFF3DDC84.toInt())
+            proTimeRow.visibility = View.VISIBLE
+            proTime.text = leftText(left)
+            val color = if (left < 3600) 0xFFFF5A5A.toInt() else if (left < 86400) 0xFFFFB020.toInt() else 0xFFD0D0D0.toInt()
+            proTime.setTextColor(color)
+        } else {
+            proState.text = "Ключ активен"
+            proState.setTextColor(0xFF3DDC84.toInt())
+            proTimeRow.visibility = View.GONE
+        }
+        val openColor = 0xFF3DDC84.toInt()
+        val shutColor = 0xFF8E8E8E.toInt()
+        proEngland.text = if (alive) "Англия открыта" else "Англия закрыта"
+        proEngland.setTextColor(if (alive) openColor else shutColor)
+        proNetherlands.text = if (alive) "Нидерланды открыты" else "Нидерланды закрыты"
+        proNetherlands.setTextColor(if (alive) openColor else shutColor)
+        clearProKey.visibility = View.VISIBLE
     }
 
     private fun clock(total: Int): String {
@@ -319,12 +371,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshPro() {
         val on = hasPro()
         if (!on) keyTimeRow.visibility = View.GONE
-        proState.text = if (on) {
-            "Pro активен. Англия и Нидерланды открыты."
-        } else {
-            "Оплати в боте и вставь ключ сюда."
-        }
-        clearProKey.visibility = if (on) View.VISIBLE else View.GONE
+        paintPro()
         val saved = prefs.getString("wg_key", "") ?: ""
         if (proKeyInput.text.toString() != saved) proKeyInput.setText(saved)
         askLeft()
@@ -336,6 +383,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Вставь ключ", Toast.LENGTH_SHORT).show()
             return
         }
+        untilMs = 0L
         prefs.edit().putString("wg_key", key).apply()
         Toast.makeText(this, "Pro включён", Toast.LENGTH_SHORT).show()
         refreshPro()
@@ -343,6 +391,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun clearKey() {
         val current = placeOf(prefs.getString("server", "ALMATY"))
+        untilMs = 0L
         val edit = prefs.edit().remove("wg_key")
         if (current.pro) {
             edit.putString("server", "ALMATY").putString("ping", "12 ms")
