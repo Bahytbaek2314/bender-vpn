@@ -47,10 +47,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyTimeRow: LinearLayout
     private lateinit var homePro: TextView
     private lateinit var proState: TextView
-    private lateinit var proTimeRow: LinearLayout
     private lateinit var proTime: TextView
-    private lateinit var proEngland: TextView
-    private lateinit var proNetherlands: TextView
+    private lateinit var proKeyRow: LinearLayout
+    private lateinit var proKeyName: TextView
+    private lateinit var proCard: LinearLayout
     private lateinit var proKeyInput: EditText
     private lateinit var saveProKey: TextView
     private lateinit var clearProKey: TextView
@@ -150,10 +150,10 @@ class MainActivity : AppCompatActivity() {
         keyTimeRow = findViewById(R.id.keyTimeRow)
         homePro = findViewById(R.id.homePro)
         proState = findViewById(R.id.proState)
-        proTimeRow = findViewById(R.id.proTimeRow)
         proTime = findViewById(R.id.proTime)
-        proEngland = findViewById(R.id.proEngland)
-        proNetherlands = findViewById(R.id.proNetherlands)
+        proKeyRow = findViewById(R.id.proKeyRow)
+        proKeyName = findViewById(R.id.proKeyName)
+        proCard = findViewById(R.id.proCard)
         proKeyInput = findViewById(R.id.proKeyInput)
         saveProKey = findViewById(R.id.saveProKey)
         clearProKey = findViewById(R.id.clearProKey)
@@ -188,7 +188,9 @@ class MainActivity : AppCompatActivity() {
         serverRow.setOnClickListener { showPage(2) }
         findViewById<LinearLayout>(R.id.bottomBar).background = round(0xFF141414.toInt(), 28f * density)
 
-        findViewById<LinearLayout>(R.id.proCard).background = round(0xFF161616.toInt(), 18f * density)
+        proCard.background = round(0xFF161616.toInt(), 18f * density)
+        proKeyRow.background = round(0xFF161616.toInt(), 16f * density, 0xFF3A3050.toInt())
+        findViewById<LineIcon>(R.id.proKeyIcon).accent = true
         proKeyInput.background = round(0xFF161616.toInt(), 16f * density, 0xFF3A3050.toInt())
         saveProKey.background = round(0xFFB388FF.toInt(), 16f * density)
         homePro.background = round(0xFF2A2040.toInt(), 20f * density)
@@ -314,42 +316,38 @@ class MainActivity : AppCompatActivity() {
         if (key.isEmpty()) {
             proState.text = "Ключа нет"
             proState.setTextColor(0xFFAAAAAA.toInt())
-            proTimeRow.visibility = View.GONE
-            proEngland.text = "Англия закрыта"
-            proEngland.setTextColor(0xFF8E8E8E.toInt())
-            proNetherlands.text = "Нидерланды закрыты"
-            proNetherlands.setTextColor(0xFF8E8E8E.toInt())
+            proKeyRow.visibility = View.GONE
+            proCard.visibility = View.VISIBLE
+            proKeyInput.visibility = View.VISIBLE
+            saveProKey.visibility = View.VISIBLE
             clearProKey.visibility = View.GONE
             return
         }
+        proKeyName.text = key
+        proKeyRow.visibility = View.VISIBLE
+        proCard.visibility = View.GONE
+        proKeyInput.visibility = View.GONE
+        saveProKey.visibility = View.GONE
+        clearProKey.visibility = View.VISIBLE
         val known = untilMs > 0L
         val left = if (known) ((untilMs - System.currentTimeMillis()) / 1000L).toInt() else 1
         val alive = left > 0
         if (!alive) {
             proState.text = "Ключ кончился"
             proState.setTextColor(0xFFFF5A5A.toInt())
-            proTimeRow.visibility = View.VISIBLE
             proTime.text = "ключ кончился"
             proTime.setTextColor(0xFFFF5A5A.toInt())
         } else if (known) {
             proState.text = "Ключ активен"
             proState.setTextColor(0xFF3DDC84.toInt())
-            proTimeRow.visibility = View.VISIBLE
             proTime.text = leftText(left)
             val color = if (left < 3600) 0xFFFF5A5A.toInt() else if (left < 86400) 0xFFFFB020.toInt() else 0xFFD0D0D0.toInt()
             proTime.setTextColor(color)
         } else {
             proState.text = "Ключ активен"
             proState.setTextColor(0xFF3DDC84.toInt())
-            proTimeRow.visibility = View.GONE
+            proTime.text = ""
         }
-        val openColor = 0xFF3DDC84.toInt()
-        val shutColor = 0xFF8E8E8E.toInt()
-        proEngland.text = if (alive) "Англия открыта" else "Англия закрыта"
-        proEngland.setTextColor(if (alive) openColor else shutColor)
-        proNetherlands.text = if (alive) "Нидерланды открыты" else "Нидерланды закрыты"
-        proNetherlands.setTextColor(if (alive) openColor else shutColor)
-        clearProKey.visibility = View.VISIBLE
     }
 
     private fun clock(total: Int): String {
