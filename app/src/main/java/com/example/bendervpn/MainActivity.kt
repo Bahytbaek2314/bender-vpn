@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
     private var untilMs = 0L
     private var leftCheckAt = 0L
     private val prefs by lazy { getSharedPreferences("vpn", MODE_PRIVATE) }
-    private val locationPings = mutableListOf<Pair<Int, TextView>>()
+    private val locationPings = mutableListOf<Triple<Int, TextView, SignalBars>>()
 
     private data class Place(
         val key: String,
@@ -78,10 +78,10 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val places = listOf(
-        Place("ALMATY", "Казахстан", "Алматы", 12, false),
-        Place("GERMANY", "Германия", "Франкфурт", 23, false),
-        Place("FRANCE", "Франция", "Париж", 29, false),
-        Place("RUSSIA", "Россия", "Москва", 19, false),
+        Place("ALMATY", "Казахстан", "Алматы", 12, true),
+        Place("GERMANY", "Германия", "Франкфурт", 23, true),
+        Place("FRANCE", "Франция", "Париж", 29, true),
+        Place("RUSSIA", "Россия", "Москва", 19, true),
         Place("ENGLAND", "Англия", "Лондон", 41, true),
         Place("NETHERLANDS", "Нидерланды", "Амстердам", 26, true)
     )
@@ -110,10 +110,11 @@ class MainActivity : AppCompatActivity() {
                 signalBars.pingMs = live
                 prefs.edit().putString("ping", "$live ms").apply()
             }
-            locationPings.forEachIndexed { index, pair ->
-                val live = livePing(pair.first, index + 1)
-                pair.second.text = if (online()) "$live ms" else "нет сети"
-                pair.second.setTextColor(if (!online() || live > 80) 0xFFFF4D4D.toInt() else 0xFF3DDC84.toInt())
+            locationPings.forEachIndexed { index, item ->
+                val live = livePing(item.first, index + 1)
+                item.second.text = if (online()) "$live ms" else "нет сети"
+                item.second.setTextColor(if (!online() || live > 80) 0xFFFF4D4D.toInt() else 0xFF3DDC84.toInt())
+                item.third.pingMs = if (online()) live else 999
             }
             if (state == 2) {
                 val seconds = ((System.currentTimeMillis() - connectedAt) / 1000L).toInt().coerceAtLeast(0)
@@ -196,20 +197,14 @@ class MainActivity : AppCompatActivity() {
         homePro.background = round(0xFF2A2040.toInt(), 20f * density)
         saveProKey.setOnClickListener { saveKey() }
         clearProKey.setOnClickListener { clearKey() }
-        listOf(R.id.rowStatus, R.id.rowImport, R.id.rowSupport, R.id.rowTelegram).forEach { id ->
+        listOf(R.id.rowSupport, R.id.rowTelegram).forEach { id ->
             findViewById<LinearLayout>(id).background = round(0xFF161616.toInt(), 16f * density)
         }
-        findViewById<View>(R.id.rowStatus).setOnClickListener {
-            startActivity(Intent(this, StatusActivity::class.java))
-        }
-        findViewById<View>(R.id.rowImport).setOnClickListener {
-            startActivity(Intent(this, ImportActivity::class.java))
-        }
         findViewById<View>(R.id.rowSupport).setOnClickListener {
-            openInfo("Поддержка", "Ключ Pro приходит из Telegram-бота. Если не пришёл, напиши туда же.")
+            openInfo("Поддержка", "Ключ Premium приходит из Telegram-бота. Если не пришёл, напиши туда же.")
         }
         findViewById<View>(R.id.rowTelegram).setOnClickListener {
-            openInfo("Наш Telegram", "Бот присылает ключ Pro. Его нужно вставить во вкладке Pro.")
+            openInfo("Наш Telegram", "Бот присылает ключ Premium. Его нужно вставить во вкладке Premium.")
         }
         listOf(R.id.tabHome, R.id.tabPro, R.id.tabLocations, R.id.tabSettings)
             .forEachIndexed { index, id ->
@@ -359,8 +354,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun blockPremium() {
         AlertDialog.Builder(this)
-            .setTitle("Премиум")
-            .setMessage("Нужна подписка")
+            .setTitle("Premium")
+            .setMessage("Нужен ключ Premium")
             .setNegativeButton("Закрыть", null)
             .setPositiveButton("Подписка") { _, _ -> showPage(1) }
             .show()
@@ -383,7 +378,7 @@ class MainActivity : AppCompatActivity() {
         }
         untilMs = 0L
         prefs.edit().putString("wg_key", key).apply()
-        Toast.makeText(this, "Pro включён", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Premium включён", Toast.LENGTH_SHORT).show()
         refreshPro()
     }
 
@@ -461,28 +456,26 @@ class MainActivity : AppCompatActivity() {
             row.addView(flag)
             row.addView(texts)
 
-            val unlocked = !place.pro || hasPro()
-            if (place.pro) {
-                val badge = TextView(this)
-                badge.text = "Pro"
-                badge.textSize = 12f
-                badge.setTextColor(0xFFB388FF.toInt())
-                badge.setPadding(dp(10), dp(4), dp(10), dp(4))
-                badge.background = round(0xFF2A2040.toInt(), 20f * density)
-                val badgeParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                badgeParams.marginEnd = dp(10)
-                badge.layoutParams = badgeParams
-                row.addView(badge)
-            }
+            val unlocked = hasPro()
+            val crown = LineIcon(this)
+            crown.tag = "crown"
+            crown.accent = true
+            val crownParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            crownParams.marginEnd = dp(8)
+            crown.layoutParams = crownParams
+            row.addView(crown)
             val pingView = TextView(this)
             pingView.text = "${place.ping} ms"
             pingView.textSize = 14f
             pingView.setTextColor(0xFF3DDC84.toInt())
             row.addView(pingView)
-            locationPings.add(place.ping to pingView)
+            val bars = SignalBars(this)
+            bars.pingMs = place.ping
+            val barsParams = LinearLayout.LayoutParams(dp(28), dp(16))
+            barsParams.marginStart = dp(8)
+            bars.layoutParams = barsParams
+            row.addView(bars)
+            locationPings.add(Triple(place.ping, pingView, bars))
             if (chosen) {
                 val mark = TextView(this)
                 mark.text = "✓"
@@ -530,7 +523,7 @@ class MainActivity : AppCompatActivity() {
         cityText.text = place.city
         homeFlag.code = codeOf(place.key)
         homeFlag.invalidate()
-        homePro.visibility = if (place.pro) View.VISIBLE else View.GONE
+        homePro.visibility = View.GONE
         if (!online()) {
             pingText.text = "нет сети"
             pingText.setTextColor(0xFFFF4D4D.toInt())

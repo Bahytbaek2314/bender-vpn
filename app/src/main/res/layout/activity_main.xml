@@ -143,7 +143,7 @@
                         android:paddingRight="10dp"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:text="Pro"
+                        android:text="Premium"
                         android:textColor="#B388FF"
                         android:textSize="12sp"
                         android:visibility="gone"/>
@@ -185,7 +185,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pro"
+                        android:text="Premium"
                         android:textColor="#FFFFFF"
                         android:textSize="32sp"
                         android:textStyle="bold"/>
@@ -282,7 +282,7 @@
                         android:layout_height="52dp"
                         android:layout_marginTop="14dp"
                         android:gravity="center"
-                        android:text="Активировать Pro"
+                        android:text="Активировать Premium"
                         android:textColor="#FFFFFF"
                         android:textSize="16sp"/>
                     <TextView
@@ -346,16 +346,6 @@
                         android:textSize="32sp"
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp"/>
-                    <LinearLayout android:id="@+id/rowStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp" android:layout_marginBottom="10dp">
-                        <com.example.bendervpn.LineIcon android:layout_width="22dp" android:layout_height="22dp" android:tag="status"/>
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="14dp" android:text="Статус" android:textColor="#FFFFFF" android:textSize="16sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="#666666" android:textSize="22sp"/>
-                    </LinearLayout>
-                    <LinearLayout android:id="@+id/rowImport" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp" android:layout_marginBottom="10dp">
-                        <com.example.bendervpn.LineIcon android:layout_width="22dp" android:layout_height="22dp" android:tag="key"/>
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="14dp" android:text="Импорт ключа" android:textColor="#FFFFFF" android:textSize="16sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="#666666" android:textSize="22sp"/>
-                    </LinearLayout>
                     <LinearLayout android:id="@+id/rowSupport" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp" android:layout_marginBottom="10dp">
                         <com.example.bendervpn.LineIcon android:layout_width="22dp" android:layout_height="22dp" android:tag="chat"/>
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="14dp" android:text="Поддержка" android:textColor="#FFFFFF" android:textSize="16sp"/>
@@ -393,7 +383,7 @@
                 <FrameLayout android:id="@+id/bubblePro" android:layout_width="34dp" android:layout_height="34dp">
                     <com.example.bendervpn.LineIcon android:id="@+id/iconPro" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="crown"/>
                 </FrameLayout>
-                <TextView android:id="@+id/labelPro" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pro" android:textColor="#8E8E8E" android:textSize="10sp"/>
+                <TextView android:id="@+id/labelPro" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Premium" android:textColor="#8E8E8E" android:textSize="10sp"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/tabLocations" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
                 <FrameLayout android:id="@+id/bubbleLocations" android:layout_width="34dp" android:layout_height="34dp">
