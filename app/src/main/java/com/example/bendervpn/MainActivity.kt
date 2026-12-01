@@ -242,13 +242,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun loggedIn() = prefs.getBoolean("logged_in", false)
 
+    private fun deviceId(): String {
+        return android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "android"
+    }
+
     private fun askLeft() {
         val code = prefs.getString("wg_key", "")?.trim().orEmpty()
         if (!(code.startsWith("key") && code.length in 11..13)) return
         Thread {
             try {
-                val url = java.net.URL("http://195.210.47.36:8787/check?key=" + java.net.URLEncoder.encode(code, "UTF-8"))
+                val url = java.net.URL("http://195.210.47.36:8787/check?key=" + java.net.URLEncoder.encode(code, "UTF-8") + "&device=" + java.net.URLEncoder.encode(deviceId(), "UTF-8"))
                 val text = url.openStream().bufferedReader().use { it.readText() }
+                if (!text.contains("\"ok\":true") && !text.contains("\"ok\": true")) {
+                    handler.post {
+                        untilMs = 0L
+                        prefs.edit().remove("wg_key").apply()
+                        refreshPro()
+                        Toast.makeText(this, "Ключ не принят", Toast.LENGTH_SHORT).show()
+                    }
+                    return@Thread
+                }
                 val at = text.indexOf("seconds_left")
                 if (at < 0) return@Thread
                 val digits = text.substring(at).dropWhile { !it.isDigit() }.takeWhile { it.isDigit() }
@@ -376,10 +389,32 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Вставь ключ", Toast.LENGTH_SHORT).show()
             return
         }
-        untilMs = 0L
-        prefs.edit().putString("wg_key", key).apply()
-        Toast.makeText(this, "Premium включён", Toast.LENGTH_SHORT).show()
-        refreshPro()
+        Toast.makeText(this, "Проверяю ключ...", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val url = java.net.URL("http://195.210.47.36:8787/check?key=" + java.net.URLEncoder.encode(key, "UTF-8") + "&device=" + java.net.URLEncoder.encode(deviceId(), "UTF-8"))
+                val text = url.openStream().bufferedReader().use { it.readText() }
+                val ok = text.contains("\"ok\":true") || text.contains("\"ok\": true")
+                val errAt = text.indexOf("\"error\"")
+                val err = if (errAt >= 0) {
+                    text.substring(errAt).substringAfter(":").substringAfter("\"").substringBefore("\"")
+                } else "Ключ не найден"
+                handler.post {
+                    if (!ok) {
+                        Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                        return@post
+                    }
+                    untilMs = 0L
+                    prefs.edit().putString("wg_key", key).apply()
+                    Toast.makeText(this, "Premium включён. Доступны все серверы.", Toast.LENGTH_SHORT).show()
+                    refreshPro()
+                }
+            } catch (_: Exception) {
+                handler.post {
+                    Toast.makeText(this, "Сервер ключей не ответил", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun clearKey() {
